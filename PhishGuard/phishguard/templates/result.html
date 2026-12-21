@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, kv, evid, sev %}
+{% set m = STATUS[s.status] %}
+{% block title %}{{ m.label }} · {{ s.domain }}{% endblock %}
+{% block head %}<h1>Scan Result</h1><p class="sub mono">{{ s.scan_id }}{% if s.is_sample %} · <span class="badge sample">SAMPLE DATA</span>{% endif %}</p>{% endblock %}
+{% block topactions %}
+<a class="btn" href="{{ url_for('main.scan_page', url=s.normalized_url, autostart=1) }}"><svg class="i"><use href="#i-refresh"/></svg>Re-scan</a>
+<a class="btn" href="{{ url_for('main.report', scan_id=s.scan_id) }}"><svg class="i"><use href="#i-file"/></svg>Audit report</a>
+<a class="btn primary" href="{{ url_for('main.report_pdf', scan_id=s.scan_id) }}"><svg class="i"><use href="#i-download"/></svg>Download PDF</a>
+<button class="btn danger" data-delete="{{ s.scan_id }}" data-domain="{{ s.domain }}" data-after="/history"><svg class="i"><use href="#i-trash"/></svg>Delete</button>
+{% endblock %}
+{% block content %}
+{% if s.is_sample %}<div class="note warn" style="margin-bottom:16px">This is a clearly-labelled <b>sample record</b> created by <span class="mono">seed_demo.py</span>. Its network results (DNS, TLS, WHOIS) were supplied as illustrative values, not measured.</div>{% endif %}
+<div class="verdict {{ m.cls }}">
+  <div class="gauge" data-gauge="{{ s.risk_score }}" data-color="{{ m.hex }}"></div>
+  <div style="flex:1;min-width:0">
+    <div class="big" style="color:{{ m.hex }}">{{ m.label }}</div><div style="font-size:16px;margin:4px 0 10px">{{ m.text }}</div>
+    <div class="url" style="margin-bottom:10px" title="Displayed as text only - not a clickable link">{{ s.normalized_url }}</div>
+    <div class="muted">{{ s.summary }}</div>
+  </div>
+</div>
+<div class="grid g5" style="margin-top:18px">
+  <div class="card stat"><div class="lbl">Risk score</div><div class="num" style="color:{{ m.hex }}">{{ s.risk_score }}<span class="muted" style="font-size:16px">/100</span></div></div>
+  <div class="card stat"><div class="lbl">Confidence</div><div class="num">{{ s.confidence }}%</div></div>
+  <div class="card stat"><div class="lbl">ML probability</div><div class="num">{{ ('%.0f%%'|format(s.ml_probability*100)) if s.ml_probability is not none else 'n/a' }}</div></div>
+  <div class="card stat"><div class="lbl">IP address</div><div class="num mono" style="font-size:17px;margin-top:14px">{{ s.ip_address or 'n/a' }}</div></div>
+  <div class="card stat"><div class="lbl">Scan duration</div><div class="num">{{ s.duration_ms|dur }}</div></div>
+</div>
+<div class="card" style="margin-top:18px">{{ kv([('Scan ID',s.scan_id),('Scan date & time', s.completed_at|dt(ms=True)),('Domain',s.domain),('Registered domain',s.registered_domain),('Submitted as',s.url)]) }}</div>
+<div class="tabs" style="margin-top:22px" role="tablist"><button class="tab on" data-pane="p1">Why this verdict</button><button class="tab" data-pane="p2">Technical analysis</button><button class="tab" data-pane="p3">Checks &amp; timeline</button></div>
+<div class="pane on" id="p1">
+  {% if s.status in ('DANGER','SUSPICIOUS') %}<h2>Why this website is {{ 'dangerous' if s.status=='DANGER' else 'suspicious' }}</h2>{% else %}<h2>Findings</h2>{% endif %}
+  {% for i in s.indicators %}<div class="finding"><div class="sev {{ i.severity }}"></div><div style="flex:1"><h4>{{ i.title }}</h4><p>{{ i.detail }}</p><div class="tags">{{ sev(i.severity) }} {{ evid(i.evidence) }} <span class="badge secondary">{{ i.category }}</span>{% if i.points %}<span class="badge secondary">+{{ i.points }} pts</span>{% endif %}</div></div></div>
+  {% else %}<p class="muted">No threat indicators were detected.</p>{% endfor %}
+  {% if s.positives %}<h2 style="margin-top:22px">Verified positive signals</h2>{% for x in s.positives %}<div class="finding"><div class="sev" style="background:var(--success)"></div><div>{{ x.text }}</div></div>{% endfor %}{% endif %}
+  {% if s.unavailable %}<h2 style="margin-top:22px">Could not be verified</h2><div class="note warn">These checks did not complete, so no conclusion is drawn from them (they never count as "safe"):<ul style="margin:8px 0 0">{% for u in s.unavailable %}<li><b>{{ u.label }}</b> — {{ u.reason }}</li>{% endfor %}</ul></div>{% endif %}
+  <div class="grid g2e" style="margin-top:22px"><div class="card"><h3>Recommended actions</h3><ul>{% for a in s.recommendations.actions %}<li style="margin-bottom:6px">{{ a }}</li>{% endfor %}</ul></div>
+  <div class="card"><h3>What to avoid</h3><ul>{% for a in s.recommendations.avoid %}<li style="margin-bottom:6px">{{ a }}</li>{% else %}<li>Nothing specific beyond normal caution.</li>{% endfor %}</ul></div></div>
+</div>
+<div class="pane" id="p2">{% include "_tech.html" %}</div>
+<div class="pane" id="p3"><div class="grid g2e">
+  <div class="card"><h3>Checks</h3><div class="tablewrap"><table><thead><tr><th>Check</th><th>Status</th><th>Time</th></tr></thead><tbody>{% for c in s.checks %}<tr><td>{{ c.label }}<div class="muted" style="font-size:12px">{{ c.detail }}</div></td><td>{{ c.status }}</td><td class="nowrap muted">{{ c.duration_ms|dur }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><h3>Timeline</h3><ul class="feed">{% for t in s.timeline %}<li><span class="pt report"></span><div><div>{{ t.event }}</div><div class="muted mono" style="font-size:12px">{{ t.at|dt(ms=True) }}</div></div></li>{% endfor %}</ul></div></div></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

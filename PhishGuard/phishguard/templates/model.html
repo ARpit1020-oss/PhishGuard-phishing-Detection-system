@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Model &amp; sources{% endblock %}
+{% block head %}<h1>Model &amp; Threat Sources</h1><p class="sub">How detection works, how the classifier was evaluated, and which intelligence feeds are active.</p>{% endblock %}
+{% block content %}
+{% if m %}
+{% if m.warning %}<div class="note warn" style="margin-bottom:18px"><b>Read this first.</b> {{ m.warning }}</div>{% endif %}
+{% set t = m['test_at_selected_threshold'] %}
+<div class="grid g5">
+<div class="card stat"><div class="lbl">Precision</div><div class="num">{{ '%.1f%%'|format(t.precision*100) }}</div></div>
+<div class="card stat"><div class="lbl">Recall (phishing)</div><div class="num">{{ '%.1f%%'|format(t.recall*100) }}</div></div>
+<div class="card stat"><div class="lbl">F1-score</div><div class="num">{{ '%.1f%%'|format(t.f1*100) }}</div></div>
+<div class="card stat"><div class="lbl">ROC AUC</div><div class="num">{{ '%.3f'|format(t.roc_auc) }}</div></div>
+<div class="card stat"><div class="lbl">False-negative rate</div><div class="num">{{ '%.1f%%'|format(t.false_negative_rate*100) }}</div></div></div>
+<div class="grid g2e" style="margin-top:18px">
+<div class="card"><h3>Confusion matrix (held-out test set, threshold {{ t.threshold }})</h3><div class="cm"><div class="h"></div><div class="h">Pred. legit</div><div class="h">Pred. phishing</div>
+<div class="h">Actual legit</div><div>{{ t.confusion_matrix.tn }}<br><span class="muted" style="font-size:11px">true neg</span></div><div>{{ t.confusion_matrix.fp }}<br><span class="muted" style="font-size:11px">false pos</span></div>
+<div class="h">Actual phishing</div><div style="border-color:rgba(239,68,68,.5)">{{ t.confusion_matrix.fn }}<br><span class="muted" style="font-size:11px">false neg ⚠</span></div><div>{{ t.confusion_matrix.tp }}<br><span class="muted" style="font-size:11px">true pos</span></div></div>
+<p class="muted" style="margin-top:14px;font-size:13px">The decision threshold is chosen on a validation split to keep phishing recall ≥ {{ (m.target_recall*100)|int }}%, because a missed phish (false negative) costs more than a false alarm.</p></div>
+<div class="card"><h3>Training &amp; evaluation</h3><div class="kv"><div>Algorithm</div><div>{{ m.algorithm }}</div><div>Data source</div><div>{{ m.data_source }}</div><div>Samples</div><div>{{ m.n_total }} ({{ m.n_phishing }} phishing / {{ m.n_legitimate }} legit)</div><div>Test set</div><div>{{ m.n_test }} (stratified 20%)</div><div>5-fold CV F1</div><div>{{ m.cv_f1_mean }} ± {{ m.cv_f1_std }}</div><div>Trained</div><div>{{ m.trained_at }}</div></div></div></div>
+<div class="card" style="margin-top:18px"><h3>Most influential URL features</h3>{% set mx = m.feature_importance[0].importance %}{% for f in m.feature_importance[:10] %}<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13px"><span class="mono">{{ f.feature }}</span><span class="muted">{{ f.importance }}</span></div><div class="bar"><i style="width:{{ (f.importance/mx*100)|round }}%"></i></div></div>{% endfor %}</div>
+{% else %}<div class="note warn">No metrics file found. Run <span class="mono">python train_model.py</span>.</div>{% endif %}
+<div class="card" style="margin-top:18px"><h3>Threat-intelligence providers</h3><table><tbody>{% for name, on in intel.items() %}<tr><td>{{ name }}</td><td class="right">{% if on %}<span class="badge success">API key configured</span>{% else %}<span class="badge secondary">Not configured</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+<p class="muted" style="font-size:13px;margin-top:12px">Add keys to the <span class="mono">.env</span> file (see README). Keys stay on the server and are never shown here. Without keys the scanner still works; the report states that threat-intel checks were not performed.</p></div>
+<div class="card" style="margin-top:18px"><h3>Verdict policy</h3><ul style="line-height:1.8"><li><b>DANGER</b> — confirmed threat-intel listing, or blended risk ≥ 65.</li><li><b>SUSPICIOUS</b> — blended risk ≥ 35, or ML probability above the recall-tuned threshold.</li><li><b>SAFE</b> — only with verified positive evidence (DNS + valid TLS + at least two of: established domain age, reputable-domain match, clean intel answer), low risk and no high-severity finding.</li><li><b>UNKNOWN</b> — anything else, including every case where a lookup failed. A failed scan is never shown as safe.</li></ul></div>
+{% endblock %}

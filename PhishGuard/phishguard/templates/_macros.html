@@ -1,0 +1,4 @@
+{% macro badge(status) %}{% set m=STATUS[status] %}<span class="badge {{ m.cls }}"><svg class="i"><use href="#i-{{ {'SAFE':'check','DANGER':'x','SUSPICIOUS':'alert','UNKNOWN':'help'}[status] }}"/></svg>{{ m.label }}</span>{% endmacro %}
+{% macro kv(rows) %}<div class="kv">{% for k,v in rows %}<div>{{ k }}</div><div>{{ v if v not in (None,'') else '—' }}</div>{% endfor %}</div>{% endmacro %}
+{% macro evid(e) %}{% if e=='verified' %}<span class="badge success" title="Measured directly during this scan">Verified</span>{% elif e=='model' %}<span class="badge sample" title="Statistical model inference">ML model</span>{% else %}<span class="badge info" title="Heuristic rule applied to URL text">Pattern</span>{% endif %}{% endmacro %}
+{% macro sev(s) %}<span class="badge {{ {'critical':'danger','high':'danger','medium':'warning','low':'info','info':'secondary'}[s] }}">{{ s|upper }}</span>{% endmacro %}
