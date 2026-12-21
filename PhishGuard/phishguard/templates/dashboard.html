@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_macros.html" import badge %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}<h1>Security Dashboard</h1><p class="sub">Live overview of every URL analysed by this installation.</p>{% endblock %}
+{% block topactions %}<a class="btn primary" href="{{ url_for('main.scan_page') }}"><svg class="i"><use href="#i-search"/></svg>New scan</a>{% endblock %}
+{% block content %}
+<form class="card" action="{{ url_for('main.scan_page') }}" method="get" style="margin-bottom:18px">
+  <input type="hidden" name="autostart" value="1">
+  <div class="scanbox"><input type="text" name="url" placeholder="Paste a URL to scan, e.g. https://example.com/login" maxlength="2048" required aria-label="URL to scan"><button class="btn primary" type="submit"><svg class="i"><use href="#i-search"/></svg>Scan</button></div>
+</form>
+<div class="grid g5">
+  <div class="card stat hover" style="--c:var(--blue)"><div class="lbl"><span class="ico"><svg class="i"><use href="#i-search"/></svg></span>Total scanned</div><div class="num">{{ stats.total }}</div></div>
+  <div class="card stat hover" style="--c:var(--success)"><div class="lbl"><span class="ico"><svg class="i"><use href="#i-check"/></svg></span>Safe websites</div><div class="num">{{ stats.safe }}</div></div>
+  <div class="card stat hover" style="--c:var(--danger)"><div class="lbl"><span class="ico"><svg class="i"><use href="#i-x"/></svg></span>Dangerous / phishing</div><div class="num">{{ stats.danger }}</div></div>
+  <div class="card stat hover" style="--c:var(--warning)"><div class="lbl"><span class="ico"><svg class="i"><use href="#i-alert"/></svg></span>Suspicious</div><div class="num">{{ stats.suspicious }}</div></div>
+  <div class="card stat hover" style="--c:#a855f7"><div class="lbl"><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span>Total threats</div><div class="num">{{ stats.threats }}</div></div>
+</div>
+<div class="grid g2" style="margin-top:18px">
+  <div class="card"><h2>Safe vs dangerous URLs · last 14 days</h2><div class="chart-box" id="bars"></div>
+    <div class="legend"><span><i style="background:#22c55e"></i>Safe</span><span><i style="background:#f59e0b"></i>Suspicious</span><span><i style="background:#ef4444"></i>Danger</span><span><i style="background:#64748b"></i>Unknown</span></div></div>
+  <div class="card"><h2>Verdict distribution</h2><div class="chart-box" id="donut"></div>
+    <div class="legend"><span><i style="background:#22c55e"></i>Safe {{ stats.safe }}</span><span><i style="background:#ef4444"></i>Danger {{ stats.danger }}</span><span><i style="background:#f59e0b"></i>Suspicious {{ stats.suspicious }}</span><span><i style="background:#64748b"></i>Unknown {{ stats.unknown }}</span></div></div>
+</div>
+<script type="application/json" id="chartData">{{ stats|tojson }}</script>
+<div class="grid g2" style="margin-top:18px">
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Recent scan history</h2><a class="btn sm" href="{{ url_for('main.history') }}">View all</a></div>
+    {% if recent %}<div class="tablewrap"><table><thead><tr><th>URL</th><th>Verdict</th><th>Risk</th><th>When</th></tr></thead><tbody>
+    {% for r in recent %}<tr><td><a class="url" href="{{ url_for('main.result', scan_id=r.scan_id) }}">{{ r.normalized_url[:70] }}{{ '…' if r.normalized_url|length>70 }}</a>{% if r.is_sample %} <span class="badge sample">SAMPLE</span>{% endif %}</td><td>{{ badge(r.status) }}</td><td class="nowrap"><b>{{ r.risk_score }}</b>/100</td><td class="muted nowrap">{{ r.completed_at|dt(with_tz=False) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="muted">No scans yet. Run your first scan, or load demo records with <span class="mono">python seed_demo.py</span>.</p>{% endif %}</div>
+  <div class="card"><h2>Latest security activity</h2>{% if activity %}<ul class="feed">{% for a in activity %}<li><span class="pt {{ a.event_type }}"></span><div style="min-width:0"><div>{% if a.scan_id %}<a href="{{ url_for('main.result', scan_id=a.scan_id) }}">{{ a.message }}</a>{% else %}{{ a.message }}{% endif %}</div><div class="muted" style="font-size:12px">{{ a.ts|dt }}</div></div></li>{% endfor %}</ul>{% else %}<p class="muted">No activity yet.</p>{% endif %}</div>
+</div>
+<div class="grid g3" style="margin-top:18px">
+  <div class="card"><h3>Threat detection statistics</h3><div class="kv" style="grid-template-columns:1fr auto"><div>Average risk score</div><div><b>{{ stats.avg_risk }}</b>/100</div><div>Average scan time</div><div><b>{{ stats.avg_seconds }}</b> s</div><div>Scans in last 24 h</div><div><b>{{ stats.last_24h }}</b></div><div>Inconclusive (Unknown)</div><div><b>{{ stats.unknown }}</b></div></div></div>
+  <div class="card" style="grid-column:span 2"><h3>Most common threat indicators</h3>{% if stats.top_indicators %}{% set mx = stats.top_indicators[0].n %}{% for t in stats.top_indicators %}<div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>{{ t.title }}</span><b>{{ t.n }}</b></div><div class="bar"><i style="width:{{ (t.n/mx*100)|round }}%"></i></div></div>{% endfor %}{% else %}<p class="muted">No indicators recorded yet.</p>{% endif %}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

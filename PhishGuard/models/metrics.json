@@ -1,0 +1,109 @@
+{
+  "trained_at": "2026-12-11T03:42:31+00:00",
+  "sklearn_version": "1.10.0",
+  "algorithm": "RandomForestClassifier (300 trees, class_weight=balanced)",
+  "data_source": "Synthetic bootstrap corpus (16000 generated URLs)",
+  "synthetic_data": true,
+  "n_total": 16000,
+  "n_train": 12800,
+  "n_test": 3200,
+  "n_phishing": 8000,
+  "n_legitimate": 8000,
+  "target_recall": 0.95,
+  "threshold": 0.5,
+  "test_at_default_0.5": {
+    "threshold": 0.5,
+    "precision": 0.9901,
+    "recall": 0.9956,
+    "f1": 0.9928,
+    "accuracy": 0.9928,
+    "roc_auc": 0.9996,
+    "confusion_matrix": {
+      "tn": 1584,
+      "fp": 16,
+      "fn": 7,
+      "tp": 1593
+    },
+    "false_negative_rate": 0.0044
+  },
+  "test_at_selected_threshold": {
+    "threshold": 0.5,
+    "precision": 0.9901,
+    "recall": 0.9956,
+    "f1": 0.9928,
+    "accuracy": 0.9928,
+    "roc_auc": 0.9996,
+    "confusion_matrix": {
+      "tn": 1584,
+      "fp": 16,
+      "fn": 7,
+      "tp": 1593
+    },
+    "false_negative_rate": 0.0044
+  },
+  "cv_f1_mean": 0.9919,
+  "cv_f1_std": 0.0023,
+  "feature_importance": [
+    {
+      "feature": "subdomain_count",
+      "importance": 0.144
+    },
+    {
+      "feature": "keyword_count",
+      "importance": 0.1418
+    },
+    {
+      "feature": "dots_host",
+      "importance": 0.0954
+    },
+    {
+      "feature": "host_length",
+      "importance": 0.0713
+    },
+    {
+      "feature": "keyword_in_host",
+      "importance": 0.0607
+    },
+    {
+      "feature": "suspicious_tld",
+      "importance": 0.0554
+    },
+    {
+      "feature": "hyphens_url",
+      "importance": 0.0551
+    },
+    {
+      "feature": "is_https",
+      "importance": 0.0441
+    },
+    {
+      "feature": "path_length",
+      "importance": 0.042
+    },
+    {
+      "feature": "digit_ratio_host",
+      "importance": 0.0308
+    },
+    {
+      "feature": "dots_url",
+      "importance": 0.0272
+    },
+    {
+      "feature": "brand_misuse_host",
+      "importance": 0.0229
+    },
+    {
+      "feature": "host_entropy",
+      "importance": 0.0227
+    },
+    {
+      "feature": "url_length",
+      "importance": 0.0221
+    },
+    {
+      "feature": "risky_extension",
+      "importance": 0.019
+    }
+  ],
+  "warning": "Trained on a SYNTHETIC bootstrap corpus because no internet access was available when this model was built. These scores measure pattern learning on generated URLs, not real-world phishing performance. Retrain with real data (python train_model.py --phishtank ... --tranco ...)."
+}

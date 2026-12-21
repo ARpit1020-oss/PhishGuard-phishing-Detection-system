@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import badge %}
+{% block title %}Scan history{% endblock %}
+{% block head %}<h1>Scan History</h1><p class="sub">{{ total }} record{{ 's' if total!=1 }} {% if q or status %}matching your filters{% endif %}</p>{% endblock %}
+{% block topactions %}<a class="btn" href="{{ url_for('main.export_csv', q=q, status=status) }}"><svg class="i"><use href="#i-download"/></svg>Export CSV</a><a class="btn primary" href="{{ url_for('main.scan_page') }}"><svg class="i"><use href="#i-search"/></svg>New scan</a>{% endblock %}
+{% block content %}
+<form class="filters" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search URL, domain, IP or scan ID…" aria-label="Search">
+<select name="status" aria-label="Filter by verdict"><option value="">All verdicts</option>{% for k in ['SAFE','DANGER','SUSPICIOUS','UNKNOWN'] %}<option value="{{ k }}" {{ 'selected' if status==k }}>{{ k.title() }}</option>{% endfor %}</select>
+<button class="btn primary" type="submit">Filter</button>{% if q or status %}<a class="btn" href="{{ url_for('main.history') }}">Clear</a>{% endif %}</form>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>Scan ID</th><th>URL</th><th>Verdict</th><th>Risk</th><th>IP</th><th>Scanned</th><th class="right">Actions</th></tr></thead><tbody>
+{% for r in rows %}<tr id="row-{{ r.scan_id }}"><td class="mono nowrap" style="font-size:12px"><a href="{{ url_for('main.result', scan_id=r.scan_id) }}">{{ r.scan_id }}</a></td>
+<td class="url">{{ r.normalized_url[:80] }}{{ '…' if r.normalized_url|length>80 }}{% if r.is_sample %} <span class="badge sample">SAMPLE</span>{% endif %}</td><td>{{ badge(r.status) }}</td><td class="nowrap"><b>{{ r.risk_score }}</b>/100</td><td class="mono muted" style="font-size:12px">{{ r.ip_address or '—' }}</td><td class="muted nowrap">{{ r.completed_at|dt(with_tz=False) }}</td>
+<td class="right nowrap"><a class="btn sm" href="{{ url_for('main.result', scan_id=r.scan_id) }}">Open</a> <a class="btn sm" href="{{ url_for('main.report', scan_id=r.scan_id) }}">Report</a> <a class="btn sm" href="{{ url_for('main.report_pdf', scan_id=r.scan_id) }}" title="Download PDF"><svg class="i"><use href="#i-download"/></svg></a> <button class="btn sm danger" data-delete="{{ r.scan_id }}" data-domain="{{ r.domain }}" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button></td></tr>
+{% else %}<tr><td colspan="7" class="muted" style="text-align:center;padding:34px">No scans found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if pages>1 %}<div class="pager">{% if page>1 %}<a class="btn sm" href="{{ url_for('main.history', q=q, status=status, page=page-1) }}">← Prev</a>{% endif %}<span class="muted">Page {{ page }} of {{ pages }}</span>{% if page<pages %}<a class="btn sm" href="{{ url_for('main.history', q=q, status=status, page=page+1) }}">Next →</a>{% endif %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, kv, evid, sev %}
+{% set m = STATUS[s.status] %}
+{% block title %}Audit report · {{ s.scan_id }}{% endblock %}
+{% block head %}<h1>Cybersecurity Audit Report</h1><p class="sub mono">{{ s.scan_id }}{% if s.is_sample %} · <span class="badge sample">SAMPLE DATA</span>{% endif %}</p>{% endblock %}
+{% block topactions %}<a class="btn" href="{{ url_for('main.result', scan_id=s.scan_id) }}">Back to result</a>
+<a class="btn primary" href="{{ url_for('main.report_pdf', scan_id=s.scan_id) }}"><svg class="i"><use href="#i-download"/></svg>Download PDF Report</a>{% endblock %}
+{% block content %}
+<div class="verdict {{ m.cls }}"><div class="gauge" data-gauge="{{ s.risk_score }}" data-color="{{ m.hex }}"></div><div><div class="big" style="color:{{ m.hex }}">{{ m.label }}</div><div class="muted" style="margin-top:6px">{{ m.text }} · confidence {{ s.confidence }}%</div></div></div>
+<div class="card" style="margin-top:18px"><h2>A. Scan information</h2>{{ kv([('Scan ID',s.scan_id),('Website URL',s.normalized_url),('Scan date',s.completed_at|date),('Scan time',s.completed_at|time),('IP address',s.ip_address or 'Not available'),('Domain name',s.domain),('Final security status',s.status ~ ' — ' ~ m.text)]) }}</div>
+<div class="card" style="margin-top:18px"><h2>B. Executive summary</h2><p>{{ s.summary }}</p>{{ kv([('Risk score',s.risk_score ~ ' / 100'),('Detection confidence',s.confidence ~ '% (heuristic, not a calibrated probability)'),('Rule-engine score',s.rule_score ~ ' / 100'),('ML probability',('%.1f%%'|format(s.ml_probability*100)) if s.ml_probability is not none else 'n/a')]) }}
+<h3 style="margin-top:16px">Main security concerns</h3><ul>{% for i in s.indicators if i.points>0 %}<li>[{{ i.severity|upper }}] {{ i.title }}</li>{% else %}<li>None recorded.</li>{% endfor %}</ul></div>
+<h2 style="margin:26px 0 12px">C. Detailed technical analysis</h2>{% include "_tech.html" %}
+<div class="card" style="margin-top:18px"><h2>D. Threat detection</h2>
+<h3>Detected threat indicators</h3>{% for i in s.indicators %}<div class="finding"><div class="sev {{ i.severity }}"></div><div style="flex:1"><h4>{{ i.title }}</h4><p>{{ i.detail }}</p><div class="tags">{{ sev(i.severity) }} {{ evid(i.evidence) }}<span class="badge secondary">{{ i.category }}</span></div></div></div>{% else %}<p class="muted">None detected.</p>{% endfor %}
+<h3 style="margin-top:16px">Potential phishing techniques</h3><ul>{% for t in s.techniques %}<li>{{ t }}</li>{% else %}<li>None identified from collected evidence.</li>{% endfor %}</ul>
+<h3 style="margin-top:16px">Information not verified</h3><ul>{% for u in s.unavailable %}<li><b>{{ u.label }}</b>: {{ u.reason }}</li>{% else %}<li>All applicable checks completed.</li>{% endfor %}</ul>
+<h3 style="margin-top:16px">Risk severity</h3><p>Overall risk <b>{{ s.risk_score }}/100</b> → <b>{{ s.status }}</b>. DANGER ≥ 65, SUSPICIOUS ≥ 35; SAFE requires verified positive evidence, and failed checks yield UNKNOWN.</p></div>
+<div class="card" style="margin-top:18px"><h2>E. Security recommendations</h2>
+{% if s.status in ('DANGER','SUSPICIOUS') %}<h3>Why this website is {{ 'dangerous' if s.status=='DANGER' else 'suspicious' }}</h3><ul>{% for w in s.recommendations.why %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+<h3 style="margin-top:14px">What users should avoid</h3><ul>{% for a in s.recommendations.avoid %}<li>{{ a }}</li>{% else %}<li>Nothing specific beyond normal caution.</li>{% endfor %}</ul>
+<h3 style="margin-top:14px">Recommended security actions</h3><ul>{% for a in s.recommendations.actions %}<li>{{ a }}</li>{% endfor %}</ul>
+<p class="note" style="margin-top:12px">Scope: this report analyses the URL and server responses. It cannot determine who sent the link, when it was received, or through which channel.</p></div>
+<div class="card" style="margin-top:18px"><h2>F. Scan timeline</h2><ul class="feed">{% for t in s.timeline %}<li><span class="pt report"></span><div style="display:flex;justify-content:space-between;gap:16px;width:100%"><span>{{ t.event }}</span><span class="muted mono">{{ t.at|dt(ms=True) }}</span></div></li>{% endfor %}</ul></div>
+<div class="verdict {{ m.cls }}" style="margin-top:18px;display:block"><h2>G. Final verdict</h2><div class="big" style="color:{{ m.hex }}">{{ m.label }} · {{ s.risk_score }}/100</div><p style="margin-top:10px">{{ s.summary }}</p></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

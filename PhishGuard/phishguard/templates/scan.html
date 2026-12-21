@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Scan URL{% endblock %}
+{% block head %}<h1>URL Scanner</h1><p class="sub">Machine learning + DNS + TLS + domain age + redirects + threat intelligence.</p>{% endblock %}
+{% block content %}
+<div class="card" id="formCard">
+  <form id="scanForm" autocomplete="off" novalidate>
+    <label for="urlInput" class="muted" style="display:block;margin-bottom:8px">Website URL</label>
+    <div class="scanbox"><input type="text" id="urlInput" value="{{ prefill }}" placeholder="https://example.com/login" maxlength="2048" spellcheck="false"><button class="btn primary" id="scanBtn" type="submit"><svg class="i"><use href="#i-search"/></svg>Scan</button></div>
+    <div class="err hidden" id="formErr" role="alert"></div>
+    <p class="muted" style="font-size:12.5px;margin:12px 0 0">Only http(s) URLs are accepted. The target page is fetched safely (public addresses only) and analysed as text — scripts are never executed. Do not open suspicious links yourself.</p>
+  </form>
+</div>
+<div class="card hidden" id="progressCard" style="margin-top:18px" data-resume="{{ resume or '' }}" data-autostart="{{ '1' if autostart else '' }}">
+  <div class="grid g2e" style="align-items:center">
+    <div><div class="radar" aria-hidden="true"></div><p class="muted" style="text-align:center;margin-top:14px" id="scanTarget"></p></div>
+    <div><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b id="phase">Starting scan…</b><b id="pct">0%</b></div>
+      <div class="progress"><div id="bar"></div></div><ul class="steps" id="steps"></ul><div class="err hidden" id="runErr"></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}
